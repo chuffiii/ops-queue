@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuickOps
 
-## Getting Started
+## Project Overview
 
-First, run the development server:
+Create and filter requests, then assign them to agents by skill and available capacity.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Screenshot
+
+![QuickOps Dashboard](./screenshot/dashboard.png)
+
+## Tech Stack
+
+Next.js, TypeScript, Tailwind CSS, PostgreSQL, Prisma, Zod and Vitest.
+
+## Setup and Installation
+
+Use Node.js 24 and npm. For a new local PostgreSQL database, run Docker once.
+
+```sh
+docker run -d -e POSTGRES_DB=ops_queue -e POSTGRES_PASSWORD=quickops_local -p 5432:5432 -v quickops-data:/var/lib/postgresql postgres
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env` in the project root. Adjust the credentials if you use an existing database.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+DATABASE_URL="postgresql://postgres:quickops_local@localhost:5432/ops_queue"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+When PostgreSQL is ready, run these commands from the project root.
 
-## Learn More
+```sh
+npm install 
+npx prisma migrate dev
+npx prisma generate
+npx tsx prisma/seed.ts
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Running the Application
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sh
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [QuickOps](http://localhost:3000). With fresh data, **Run Assignment** assigns 6 of 9 requests. A second run leaves the queue unchanged.
 
-## Deploy on Vercel
+## API Endpoints
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `GET /api/agents` lists agents.
+- `GET /api/requests` lists requests and their status.
+- `POST /api/requests` creates a request.
+- `POST /api/assign` returns the number assigned and the remaining request IDs.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Running Tests
+
+Run `npm test` to check input validation, skill matching, capacity limits, tie-breaking and repeated assignments.
+
+## Design Notes
+
+- **Data model** — Each request links to at most one agent. Assigned effort reduces the agent's remaining capacity.
+- **Assignment algorithm** — Process unassigned requests by priority (1 first), then oldest first, then lowest request ID. Among agents with the required skill and enough capacity, choose the one with the most capacity left. The lowest agent ID wins a tie.
+- **Assumptions** — Existing assignments stay fixed. A request with no agent or failure reason is pending.
+- **Future improvement** — Save each run in one transaction to prevent partial updates.
+
+## Time Spent
+
+[4 hours]
+
